@@ -30,4 +30,12 @@ export const BD: Record<BuildingType, BuildingDef> = {
 export const RN: Record<ResKey, string> = { f: 'food', w: 'wood', g: 'gold' };
 export const GR: Record<ResKey, number> = { f: .9, w: .75, g: .6 }; // gather rate per second
 
+// Walking: a unit counts as having passed a waypoint on the way once it is
+// within ARRIVE world units of it. (The last waypoint must be reached exactly,
+// because gathering and building check distances closely.) If a unit gets no
+// closer (by at least STUCK_PROGRESS) for STUCK_TIME seconds, for example
+// because other units keep pushing it back, it gives up on that waypoint;
+// for the last one, it hops onto it if it is within half a tile.
+export const ARRIVE = 4, STUCK_TIME = 1, STUCK_PROGRESS = .5;
+
 export const BASES: [number, number][] = [[9, 9], [54, 54]];

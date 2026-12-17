@@ -12,6 +12,6 @@ export function addB(type: BuildingType, team: number, x: number, y: number, don
 }
 
 export function addU(kind: UnitKind, team: number, x: number, y: number): Unit {
-  const u: Unit = { id: G.nid++, k: 'u', kind, team, x, y, hp: UD[kind].hp, max: UD[kind].hp, ord: null, path: [], rp: 0, carry: null, cool: 0, gt: 0, face: 1, mv: false, work: 0 };
+  const u: Unit = { id: G.nid++, k: 'u', kind, team, x, y, hp: UD[kind].hp, max: UD[kind].hp, ord: null, path: [], rp: 0, carry: null, cool: 0, gt: 0, face: 1, mv: false, work: 0, wp: null, sd: 0, st: 0 };
   G.units.push(u); return u;
 }

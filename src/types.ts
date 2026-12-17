@@ -35,6 +35,10 @@ export interface Unit {
   ord: Order | null; path: [number, number][]; rp: number;
   carry: { t: ResKey; a: number } | null;
   cool: number; gt: number; face: number; mv: boolean; work: number;
+  // Watching progress toward the next waypoint, so a blocked unit can't freeze:
+  wp: [number, number] | null; // the waypoint being watched
+  sd: number;                  // closest the unit has got to it so far
+  st: number;                  // seconds without getting closer
 }
 
 export interface Building {

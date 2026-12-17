@@ -1,4 +1,4 @@
-import { BD, CARRY, GR, T, UD } from '../config';
+import { ARRIVE, BD, CARRY, GR, STUCK_PROGRESS, STUCK_TIME, T, UD } from '../config';
 import { cx, cy, distTo, faceTo, free, I, tl } from '../geometry';
 import { findRes, gNear, goTo, gRect } from '../pathfinding/astar';
 import { rnd } from '../rng';
@@ -89,10 +89,18 @@ export function upU(u: Unit, dt: number): void {
   }
 }
 
-// Moves a unit along its path at its speed.
+// Moves a unit along its path (a list of waypoints) at its speed.
 export function step(u: Unit, dt: number): void {
-  if (!u.path.length) return; const [px, py] = u.path[0], dx = px - u.x, dy = py - u.y, dd = Math.hypot(dx, dy), s = UD[u.kind].spd * dt;
-  if (dd <= s) { u.x = px; u.y = py; u.path.shift(); } else { u.x += dx / dd * s; u.y += dy / dd * s; }
+  if (!u.path.length) return;
+  const wp = u.path[0], [px, py] = wp, dx = px - u.x, dy = py - u.y, dd = Math.hypot(dx, dy), s = UD[u.kind].spd * dt;
+  // Watch our progress toward this waypoint (start fresh when it's a new one).
+  if (u.wp !== wp) { u.wp = wp; u.sd = dd; u.st = 0; }
+  else if (dd < u.sd - STUCK_PROGRESS) { u.sd = dd; u.st = 0; }
+  else u.st += dt;
+  const last = u.path.length === 1, stuck = u.st >= STUCK_TIME;
+  if (dd <= s || (last && stuck && dd <= T / 2)) { u.x = px; u.y = py; u.path.shift(); } // reach it (or hop the last bit)
+  else if ((!last && dd <= ARRIVE) || stuck) u.path.shift();             // close enough, or stuck: give up on it
+  else { u.x += dx / dd * s; u.y += dy / dd * s; }                      // walk toward it
   if (Math.abs(dx - dy) > 1) u.face = dx - dy < 0 ? -1 : 1; u.mv = true;
 }
 
