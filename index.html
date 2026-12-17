@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hearth and Hold</title>
+<meta name="description" content="A small real-time strategy game in the style of classic Age of Empires, played in the browser with mouse and keyboard. Villagers gather food, wood and gold, build houses, storehouses and barracks, and train swordsmen and archers to destroy the rival red town center. Isometric pixel-art map with fog of war, a minimap, hotkeys and an AI opponent that attacks in waves.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/styles.css">
+</head>
+<body>
+<div id="app">
+<header id="top">
+<h1>Hearth &amp; Hold</h1>
+<span class="r" title="Food"><i class="ic f"></i><b id="rf">0</b></span>
+<span class="r" title="Wood"><i class="ic w"></i><b id="rw">0</b></span>
+<span class="r" title="Gold"><i class="ic g"></i><b id="rg">0</b></span>
+<span class="r" title="Population"><i class="ic p"></i><b id="rp">0/0</b></span>
+<span class="sp"></span>
+<span class="r" id="clock">0:00</span>
+<button class="tb" id="bPause">Pause</button>
+<button class="tb" id="bHelp">Help</button>
+</header>
+
+<div id="wrap">
+<canvas id="cv" aria-label="Game map"></canvas>
+<div id="toast"></div>
+<div id="ov">
+<div class="card" id="ovc">
+<h2>Hearth &amp; Hold</h2>
+<p>A tiny Age of Empires style skirmish. Grow your blue village, raise an army, and burn down the red town center before they burn yours. Their first army marches at about 4:30.</p>
+<div class="keys">
+<div><b>Left click</b><span>Select, drag to box-select</span></div>
+<div><b>Right click</b><span>Move, gather, attack, build</span></div>
+<div><b>Q W E</b><span>Build or train (see buttons)</span></div>
+<div><b>Hold Space</b><span>Move the mouse to drag the map</span></div>
+<div><b>Middle drag</b><span>Also drags the map</span></div>
+<div><b>Arrows</b><span>Scroll (or push mouse to edge)</span></div>
+<div><b>C</b><span>Center on selection</span></div>
+<div><b>Wheel</b><span>Zoom in and out</span></div>
+<div><b>H</b><span>Jump to town center</span></div>
+<div><b>.</b><span>Next idle villager</span></div>
+<div><b>S / Esc</b><span>Stop / cancel placing</span></div>
+<div><b>Double click</b><span>Select all of that unit type</span></div>
+<div><b>P</b><span>Pause</span></div>
+</div>
+<button class="go" id="bStart">Start game</button><span class="tag">Prototype. Mouse and keyboard work best.</span>
+</div>
+</div>
+</div>
+
+<footer id="panel">
+<div id="sel"><span class="muted">Nothing selected.</span></div>
+<div id="cmdw"><div id="cmds"></div><div id="info">Select a villager to build, or your town center to train more villagers.</div></div>
+<canvas id="mm" aria-label="Minimap"></canvas>
+</footer>
+</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

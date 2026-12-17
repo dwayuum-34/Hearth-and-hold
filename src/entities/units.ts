@@ -1,0 +1,111 @@
+import { BD, CARRY, GR, T, UD } from '../config';
+import { cx, cy, distTo, faceTo, free, I, tl } from '../geometry';
+import { findRes, gNear, goTo, gRect } from '../pathfinding/astar';
+import { rnd } from '../rng';
+import { G } from '../state';
+import { toast } from '../ui/toast';
+import type { Unit } from '../types';
+import { hit, shoot } from './combat';
+import { nearestDrop, nearestEnemy, order } from './orders';
+
+// Runs one unit for one tick: follows its order (move, attack, build, gather).
+export function upU(u: Unit, dt: number): void {
+  const d = UD[u.kind]; u.cool -= dt; u.rp -= dt; u.work = 0; u.mv = false;
+  const tx = tl(u.x), ty = tl(u.y); let o = u.ord;
+  // target died: go back to what we were attacking before, or stop
+  if (o && o.t === 'attack' && o.target.hp <= 0) { if (o.resume && o.resume.hp > 0) { o.target = o.resume; o.resume = null; u.path = []; u.rp = 0; } else { u.ord = o = null; } }
+  // idle soldiers attack anything they see
+  if (!o && u.kind !== 'villager') { const e = nearestEnemy(u.team, u.x, u.y, d.sight * T); if (e) { order(u, { t: 'attack', target: e, auto: 1 }); o = u.ord; } }
+  // soldiers attacking a building switch to enemy units that come close
+  if (o && o.t === 'attack' && o.target.k === 'b' && u.kind !== 'villager') { const e = nearestEnemy(u.team, u.x, u.y, 4 * T, true); if (e) { o.resume = o.target; o.target = e; u.path = []; u.rp = 0; } }
+  if (!o) return;
+  if (o.t === 'move') { if (!u.path.length) { u.ord = null; return; } step(u, dt); return; }
+  if (o.t === 'attack') {
+    const tg = o.target, dist = distTo(u, tg), reach = d.rng > 1 ? d.rng * T : (tg.k === 'u' ? 26 : .75 * T);
+    if (dist <= reach) {
+      u.path = []; faceTo(u, cx(tg), cy(tg)); u.work = 1;
+      if (u.cool <= 0) { u.cool = d.rate; if (d.rng > 1) shoot(u, tg, d.atk); else hit(tg, d.atk, u); } return;
+    }
+    if (o.auto && dist > (d.sight + 3) * T) { u.ord = null; return; }
+    if (dist < 1.8 * T && d.rng <= 1 && tg.k === 'u') {
+      const a = Math.atan2(tg.y - u.y, tg.x - u.x), s = d.spd * dt, nx = u.x + Math.cos(a) * s, ny = u.y + Math.sin(a) * s;
+      if (free(tl(nx), tl(ny))) { u.x = nx; u.y = ny; u.mv = true; faceTo(u, tg.x, tg.y); } return;
+    }
+    if (!u.path.length || tg.k === 'u') {
+      const rr = Math.max(1, d.rng - .5);
+      if (tg.k === 'u') goTo(u, (x, y) => Math.hypot(x - tl(tg.x), y - tl(tg.y)) <= rr, tl(tg.x), tl(tg.y));
+      else goTo(u, gRect(tg, Math.floor(rr)), tg.x + 1, tg.y + 1);
+    }
+    step(u, dt); return;
+  }
+  if (o.t === 'build') {
+    const b = o.b;
+    if (b.hp <= 0 || (b.done && b.hp >= b.max)) {
+      u.ord = null;
+      if (b.hp > 0 && b.team === u.team && BD[b.type].drop && o.from) order(u, o.from); return;
+    }
+    if (distTo(u, b) <= .8 * T) {
+      u.path = []; u.work = 1; faceTo(u, cx(b), cy(b)); const bt = BD[b.type].time;
+      if (!b.done) { b.prog += dt; b.hp = Math.min(b.max, b.hp + b.max / bt * dt); if (b.prog >= bt) { b.done = true; G.mmDirty = 1; if (b.team === 0) toast(BD[b.type].name + ' complete'); } }
+      else b.hp = Math.min(b.max, b.hp + 12 * dt);
+      return;
+    }
+    if (!u.path.length) goTo(u, gRect(b, 1), b.x + 1, b.y + 1); step(u, dt); return;
+  }
+  if (o.t === 'gather') {
+    if (u.carry && u.carry.t !== o.r) u.carry = null;
+    // full (or told to return): walk to the nearest drop-off and unload
+    if (o.ret || (u.carry && u.carry.a >= CARRY)) {
+      o.ret = 1; const b = nearestDrop(u); if (!b) { u.ord = null; return; }
+      if (distTo(u, b) <= .8 * T) {
+        G.R[u.team][u.carry!.t] += u.carry!.a; if (u.team === 0) G.fx.push({ k: 'txt', x: u.x, y: u.y, t: 1, s: '+' + u.carry!.a, c: u.carry!.t });
+        u.carry = null; o.ret = 0; u.path = []; u.rp = 0; return;
+      }
+      if (!u.path.length || o.dropId !== b.id) { if (o.dropId !== b.id) { o.dropId = b.id; u.rp = 0; } goTo(u, gRect(b, 1), b.x + 1, b.y + 1); }
+      step(u, dt); return;
+    }
+    const r = G.res[I(o.x, o.y)];
+    // resource gone: look for another of the same kind nearby
+    if (!r || r.t !== o.r) {
+      const n = findRes(o.r, o.x, o.y, 12); if (!n) { if (u.carry && u.carry.a > 0) o.ret = 1; else u.ord = null; return; }
+      o.x = n[0]; o.y = n[1]; u.path = []; u.rp = 0; return;
+    }
+    if (Math.max(Math.abs(tx - o.x), Math.abs(ty - o.y)) <= 1 && !(tx === o.x && ty === o.y)) {
+      u.path = []; u.work = 1; faceTo(u, o.x * T + T / 2, o.y * T + T / 2);
+      u.gt += dt * GR[o.r];
+      while (u.gt >= 1) {
+        u.gt -= 1; if (!u.carry) u.carry = { t: o.r, a: 0 }; u.carry.a++; r.a--;
+        if (r.a <= 0) { G.res[I(o.x, o.y)] = null; G.blk[I(o.x, o.y)] = 0; G.mmDirty = 1; break; }
+      }
+      return;
+    }
+    if (!u.path.length) goTo(u, gNear(o.x, o.y), o.x, o.y); step(u, dt);
+  }
+}
+
+// Moves a unit along its path at its speed.
+export function step(u: Unit, dt: number): void {
+  if (!u.path.length) return; const [px, py] = u.path[0], dx = px - u.x, dy = py - u.y, dd = Math.hypot(dx, dy), s = UD[u.kind].spd * dt;
+  if (dd <= s) { u.x = px; u.y = py; u.path.shift(); } else { u.x += dx / dd * s; u.y += dy / dd * s; }
+  if (Math.abs(dx - dy) > 1) u.face = dx - dy < 0 ? -1 : 1; u.mv = true;
+}
+
+// Pushes overlapping units apart a little each tick.
+export function separate(): void {
+  const units = G.units, n = units.length;
+  for (let i = 0; i < n; i++) {
+    const a = units[i];
+    for (let j = i + 1; j < n; j++) {
+      const b = units[j]; let dx = b.x - a.x, dy = b.y - a.y; const d2 = dx * dx + dy * dy;
+      if (d2 >= 169) continue; if (d2 < .01) { dx = rnd() - .5; dy = rnd() - .5; }
+      const d = Math.max(.1, Math.sqrt(d2)), p = (13 - d) * .25, nx = dx / d * p, ny = dy / d * p;
+      const wa = a.work ? .2 : 1, wb = b.work ? .2 : 1; nudge(a, -nx * wa, -ny * wa); nudge(b, nx * wb, ny * wb);
+    }
+  }
+}
+
+function nudge(u: Unit, dx: number, dy: number): void {
+  const nx = u.x + dx, ny = u.y + dy;
+  if (free(tl(nx), tl(u.y))) u.x = nx;
+  if (free(tl(u.x), tl(ny))) u.y = ny;
+}
