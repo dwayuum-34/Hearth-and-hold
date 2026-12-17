@@ -4,7 +4,7 @@ import { findRes, gNear, goTo, gRect } from '../pathfinding/astar';
 import { rnd } from '../rng';
 import { G } from '../state';
 import { toast } from '../ui/toast';
-import type { Unit } from '../types';
+import type { Building, Unit } from '../types';
 import { hit, shoot } from './combat';
 import { nearestDrop, nearestEnemy, order } from './orders';
 
@@ -42,6 +42,7 @@ export function upU(u: Unit, dt: number): void {
       if (tg.k === 'u') goTo(u, (x, y) => Math.hypot(x - tl(tg.x), y - tl(tg.y)) <= rr, tl(tg.x), tl(tg.y));
       else goTo(u, gRect(tg, Math.floor(rr)), tg.x + 1, tg.y + 1);
     }
+    if (!u.path.length && tg.k === 'b') { approach(u, tg, dt); return; }
     step(u, dt); return;
   }
   if (o.t === 'build') {
@@ -56,7 +57,9 @@ export function upU(u: Unit, dt: number): void {
       else b.hp = Math.min(b.max, b.hp + 12 * dt);
       return;
     }
-    if (!u.path.length) goTo(u, gRect(b, 1), b.x + 1, b.y + 1); step(u, dt); return;
+    if (!u.path.length) goTo(u, gRect(b, 1), b.x + 1, b.y + 1);
+    if (!u.path.length) approach(u, b, dt); else step(u, dt);
+    return;
   }
   if (o.t === 'gather') {
     if (u.carry && u.carry.t !== o.r) u.carry = null;
@@ -68,12 +71,13 @@ export function upU(u: Unit, dt: number): void {
         u.carry = null; o.ret = 0; u.path = []; u.rp = 0; return;
       }
       if (!u.path.length || o.dropId !== b.id) { if (o.dropId !== b.id) { o.dropId = b.id; u.rp = 0; } goTo(u, gRect(b, 1), b.x + 1, b.y + 1); }
-      step(u, dt); return;
+      if (!u.path.length) approach(u, b, dt); else step(u, dt);
+      return;
     }
     const r = G.res[I(o.x, o.y)];
     // resource gone: look for another of the same kind nearby
     if (!r || r.t !== o.r) {
-      const n = findRes(o.r, o.x, o.y, 12); if (!n) { if (u.carry && u.carry.a > 0) o.ret = 1; else u.ord = null; return; }
+      const n = findRes(o.r, o.x, o.y, 12, o.skip); if (!n) { if (u.carry && u.carry.a > 0) o.ret = 1; else u.ord = null; return; }
       o.x = n[0]; o.y = n[1]; u.path = []; u.rp = 0; return;
     }
     if (Math.max(Math.abs(tx - o.x), Math.abs(ty - o.y)) <= 1 && !(tx === o.x && ty === o.y)) {
@@ -85,7 +89,15 @@ export function upU(u: Unit, dt: number): void {
       }
       return;
     }
-    if (!u.path.length) goTo(u, gNear(o.x, o.y), o.x, o.y); step(u, dt);
+    if (!u.path.length && goTo(u, gNear(o.x, o.y), o.x, o.y) === false && !u.path.length) {
+      // No way to reach this resource, and we're as close as we can get:
+      // remember it and pick the nearest other one (give up after 8 tries).
+      (o.skip ??= []).push(I(o.x, o.y));
+      const n = o.skip.length <= 8 ? findRes(o.r, o.x, o.y, 12, o.skip) : null;
+      if (!n) { if (u.carry && u.carry.a > 0) o.ret = 1; else u.ord = null; return; }
+      o.x = n[0]; o.y = n[1]; u.rp = 0; return;
+    }
+    step(u, dt);
   }
 }
 
@@ -102,6 +114,15 @@ export function step(u: Unit, dt: number): void {
   else if ((!last && dd <= ARRIVE) || stuck) u.path.shift();             // close enough, or stuck: give up on it
   else { u.x += dx / dd * s; u.y += dy / dd * s; }                      // walk toward it
   if (Math.abs(dx - dy) > 1) u.face = dx - dy < 0 ? -1 : 1; u.mv = true;
+}
+
+// The last few pixels to a building: when a unit's path has run out (it is on
+// a tile next to the building) but it is still not close enough, walk straight
+// toward the nearest point of the building. nudge() keeps it off blocked tiles.
+function approach(u: Unit, b: Building, dt: number): void {
+  const nx = Math.max(b.x * T, Math.min((b.x + b.w) * T, u.x)), ny = Math.max(b.y * T, Math.min((b.y + b.h) * T, u.y));
+  const dx = nx - u.x, dy = ny - u.y, d = Math.hypot(dx, dy); if (d < 1) return;
+  const s = UD[u.kind].spd * dt; nudge(u, dx / d * s, dy / d * s); faceTo(u, nx, ny); u.mv = true;
 }
 
 // Pushes overlapping units apart a little each tick.
