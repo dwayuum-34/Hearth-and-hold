@@ -42,9 +42,12 @@ export const gNear = (rx: number, ry: number): Goal => (x, y) => Math.max(Math.a
 export const gRect = (b: { x: number; y: number; w: number; h: number }, r: number): Goal => (x, y) => x >= b.x - r && x < b.x + b.w + r && y >= b.y - r && y < b.y + b.h + r;
 
 // Plans a path for a unit. u.rp is a cooldown so units don't re-plan every frame.
-export function goTo(u: Unit, goal: Goal, hx: number, hy: number): void {
-  if (u.rp > 0) return;
+// Returns true if a route to the goal was found, false if not (the unit then
+// gets a path to the closest reachable tile), or undefined if still cooling down.
+export function goTo(u: Unit, goal: Goal, hx: number, hy: number): boolean | undefined {
+  if (u.rp > 0) return undefined;
   const r = astar(tl(u.x), tl(u.y), goal, hx, hy); u.path = r.p; u.rp = r.ok ? .5 : 1.6;
+  return r.ok;
 }
 
 // Closest free tile to (tx,ty), searching outward in square rings.
@@ -53,11 +56,12 @@ export function nearFree(tx: number, ty: number): [number, number] {
   return [tx, ty];
 }
 
-// Closest resource tile of type t within R0 tiles that has a free tile next to it.
-export function findRes(t: ResKey, x: number, y: number, R0: number): [number, number] | null {
+// Closest resource tile of type t within R0 tiles that has a free tile next to
+// it, leaving out any tile index listed in skip.
+export function findRes(t: ResKey, x: number, y: number, R0: number, skip?: number[]): [number, number] | null {
   for (let r = 0; r <= R0; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
     if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const a = x + i, b = y + j; if (!inb(a, b)) continue; const q = G.res[I(a, b)];
-    if (q && q.t === t && DIRS.some(([dx, dy]) => free(a + dx, b + dy))) return [a, b];
+    if (q && q.t === t && !skip?.includes(I(a, b)) && DIRS.some(([dx, dy]) => free(a + dx, b + dy))) return [a, b];
   }
   return null;
 }

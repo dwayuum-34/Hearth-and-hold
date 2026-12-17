@@ -25,7 +25,10 @@ export interface MoveOrder { t: 'move'; x: number; y: number }
 export interface AttackOrder { t: 'attack'; target: Entity; auto?: number; resume?: Entity | null; then?: AMoveOrder }
 // Attack-move: march to a tile, fighting any enemy met on the way.
 export interface AMoveOrder { t: 'amove'; x: number; y: number }
-export interface GatherOrder { t: 'gather'; r: ResKey; x: number; y: number; ret?: number; dropId?: number }
+export interface GatherOrder {
+  t: 'gather'; r: ResKey; x: number; y: number; ret?: number; dropId?: number;
+  skip?: number[]; // resource tiles this unit found no way to reach
+}
 export interface BuildOrder { t: 'build'; b: Building; from?: GatherOrder | null }
 export type Order = MoveOrder | AttackOrder | GatherOrder | BuildOrder | AMoveOrder;
 

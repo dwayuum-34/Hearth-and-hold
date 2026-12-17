@@ -73,7 +73,7 @@ export function upU(u: Unit, dt: number): void {
     const r = G.res[I(o.x, o.y)];
     // resource gone: look for another of the same kind nearby
     if (!r || r.t !== o.r) {
-      const n = findRes(o.r, o.x, o.y, 12); if (!n) { if (u.carry && u.carry.a > 0) o.ret = 1; else u.ord = null; return; }
+      const n = findRes(o.r, o.x, o.y, 12, o.skip); if (!n) { if (u.carry && u.carry.a > 0) o.ret = 1; else u.ord = null; return; }
       o.x = n[0]; o.y = n[1]; u.path = []; u.rp = 0; return;
     }
     if (Math.max(Math.abs(tx - o.x), Math.abs(ty - o.y)) <= 1 && !(tx === o.x && ty === o.y)) {
@@ -85,7 +85,15 @@ export function upU(u: Unit, dt: number): void {
       }
       return;
     }
-    if (!u.path.length) goTo(u, gNear(o.x, o.y), o.x, o.y); step(u, dt);
+    if (!u.path.length && goTo(u, gNear(o.x, o.y), o.x, o.y) === false && !u.path.length) {
+      // No way to reach this resource, and we're as close as we can get:
+      // remember it and pick the nearest other one (give up after 8 tries).
+      (o.skip ??= []).push(I(o.x, o.y));
+      const n = o.skip.length <= 8 ? findRes(o.r, o.x, o.y, 12, o.skip) : null;
+      if (!n) { if (u.carry && u.carry.a > 0) o.ret = 1; else u.ord = null; return; }
+      o.x = n[0]; o.y = n[1]; u.rp = 0; return;
+    }
+    step(u, dt);
   }
 }
 
