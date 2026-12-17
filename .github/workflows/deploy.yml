@@ -1,0 +1,54 @@
+# Builds the game and publishes it to GitHub Pages.
+# Runs every time something lands on the main branch (for example when a pull
+# request is merged), and can also be started by hand from the Actions tab.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# The deploy job needs permission to publish to Pages.
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# If two deploys start close together, finish the running one and skip the
+# ones queued in between.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies (exact versions from package-lock.json)
+        run: npm ci
+      - name: Type check and build into dist/
+        run: npm run build
+      - name: Set up Pages
+        uses: actions/configure-pages@v6
+      - name: Upload the built site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

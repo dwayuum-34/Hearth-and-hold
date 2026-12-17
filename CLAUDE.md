@@ -60,7 +60,10 @@ npm run preview  # serve the built dist/ folder
 
 ```
 index.html               page layout (top bar, canvas, panel)
-src/main.ts              start-up, new game/reset, the game loop
+src/main.ts              start-up and the game loop
+src/newGame.ts           setting up a new game (reset)
+src/game.ts              one simulation tick (update)
+src/dom.ts               handles to page elements (canvas, minimap)
 src/config.ts            numbers and stats: map size, units (UD), buildings (BD)
 src/types.ts             shapes of our data (Unit, Building, Order, ...)
 src/state.ts             G: the one shared object holding the live game state
