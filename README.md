@@ -52,6 +52,9 @@ under **Build and deployment → Source** choose **GitHub Actions**.
 | Right click | Move, gather, attack, build or repair; set a rally point |
 | Q W E | Build or train (see the buttons) |
 | S / Esc | Stop / cancel placing and deselect |
+| A, then click | Attack-move: march there, fighting every enemy on the way (right-click or Esc cancels) |
+| Ctrl+1–9 or Shift+1–9 | Save the selection as a control group |
+| 1–9 | Select a control group; press twice quickly to jump the camera to it |
 | Hold Space, or middle-drag | Drag the map |
 | Arrow keys, mouse at the screen edge | Scroll |
 | Mouse wheel | Zoom |
@@ -61,7 +64,14 @@ under **Build and deployment → Source** choose **GitHub Actions**.
 | P | Pause |
 
 **Touch:** tap to select or give orders, drag one finger to move the map,
-tap the minimap to jump.
+tap the minimap to jump. Control groups appear as small numbered buttons under
+the command buttons: tap to select, tap twice to jump there. The **A** button
+starts an attack-move; then tap where to go.
+
+**Why both Ctrl and Shift for groups?** Desktop browsers keep Ctrl+1–9 for
+switching tabs, so Ctrl+number may switch tabs instead of saving a group.
+Shift+number always works. In **Fullscreen** (button in the top bar), Chrome
+and Edge let the game use Ctrl+number too.
 
 ## Project layout
 

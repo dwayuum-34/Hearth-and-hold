@@ -74,7 +74,7 @@ src/pathfinding/         A* pathfinding and search helpers
 src/entities/            creating units/buildings, orders, combat, per-tick updates
 src/ai/                  the red computer opponent
 src/render/              drawing: sprites, buildings, the world, minimap, camera
-src/input/               mouse, touch, keyboard, control groups, commands
+src/input/               mouse, touch, keyboard, control groups, attack-move, commands
 src/ui/                  top bar, command buttons, selection panel, overlays
 legacy/hearth-and-hold.html  the original single-file prototype (reference only)
 .github/workflows/deploy.yml builds and publishes to GitHub Pages

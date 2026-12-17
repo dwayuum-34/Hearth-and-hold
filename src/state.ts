@@ -54,5 +54,6 @@ export const inp = {
   midPan: false,
   lastPan: null as null | { x: number; y: number },
   mmDown: false,
+  amove: false,                   // waiting for the attack-move click
   idleIx: 0,
 };

@@ -15,10 +15,17 @@ export function end(win: boolean): void {
 
 export function togglePause(): void {
   if (G.over) return; if (!$('ov').hidden && G.time === 0) return;
-  G.paused = !G.paused; $('bPause').textContent = G.paused ? 'Resume' : 'Pause'; if (G.paused) toast('Paused');
+  G.paused = !G.paused; setPauseLabel(); if (G.paused) toast('Paused');
 }
 
-function startGame(): void { $('ov').hidden = true; G.paused = false; $('bPause').textContent = 'Pause'; cv.focus(); }
+// The Pause button shows a word on wide screens and a symbol on phones.
+function setPauseLabel(): void {
+  const b = $('bPause');
+  b.querySelector('.lg')!.textContent = G.paused ? 'Resume' : 'Pause';
+  b.querySelector('.sm')!.textContent = G.paused ? '▶' : 'II';
+}
+
+function startGame(): void { $('ov').hidden = true; G.paused = false; setPauseLabel(); cv.focus(); }
 
 // Pause, Help and Start buttons.
 export function setupOverlay(): void {

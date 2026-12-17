@@ -7,7 +7,7 @@ import type { Building, Entity, Order, Unit } from '../types';
 // Gives a unit a new order (or null to stop), clearing its old path.
 export function order(u: Unit, o: Order | null): void {
   u.ord = o; u.path = []; u.rp = 0; u.gt = 0;
-  if (o && o.t === 'move') { const [tx, ty] = nearFree(o.x, o.y); o.x = tx; o.y = ty; goTo(u, gTile(tx, ty), tx, ty); }
+  if (o && (o.t === 'move' || o.t === 'amove')) { const [tx, ty] = nearFree(o.x, o.y); o.x = tx; o.y = ty; goTo(u, gTile(tx, ty), tx, ty); }
 }
 
 // Closest enemy unit within range; if none and unitsOnly is false, the

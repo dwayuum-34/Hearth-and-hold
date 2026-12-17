@@ -3,13 +3,18 @@
 import { order } from './entities/orders';
 import { update } from './game';
 import { command } from './input/commands';
+import { setupGroupButtons } from './input/controlGroups';
 import { setupInput } from './input/input';
 import { reset } from './newGame';
-import { clampCam, resize } from './render/camera';
+import { clampCam, resize, toS } from './render/camera';
+import { T } from './config';
+import { addU } from './entities/create';
+import type { UnitKind } from './types';
 import { drawMM } from './render/minimap';
 import { render } from './render/render';
 import { G, inp } from './state';
 import { refreshUI, setupHud } from './ui/hud';
+import { setupFullscreen } from './ui/fullscreen';
 import { setupOverlay } from './ui/overlay';
 
 let uiT = 0;
@@ -37,6 +42,8 @@ function loop(now: number): void {
 setupInput();
 setupHud();
 setupOverlay();
+setupGroupButtons();
+setupFullscreen();
 window.addEventListener('resize', resize);
 G.paused = true; resize(); reset(); resize(); requestAnimationFrame(loop);
 
@@ -44,4 +51,8 @@ G.paused = true; resize(); reset(); resize(); requestAnimationFrame(loop);
 (window as unknown as { __g: unknown }).__g = {
   get units() { return G.units; }, get blds() { return G.blds; }, get R() { return G.R; }, get time() { return G.time; },
   update, order, command, setPaused: (v: boolean) => G.paused = v,
+  // extra helpers for automated play-tests
+  get sel() { return G.sel; }, get cam() { return { ...G.cam }; },
+  toScreen: (x: number, y: number) => toS(x, y),
+  addUnit: (kind: UnitKind, team: number, tx: number, ty: number) => addU(kind, team, tx * T + T / 2, ty * T + T / 2),
 };

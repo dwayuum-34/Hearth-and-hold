@@ -7,6 +7,8 @@ import { bimg } from '../render/buildingArt';
 import { iconURL, spr } from '../render/sprites';
 import { G, inp } from '../state';
 import type { BuildingType, Cost, Unit, UnitKind } from '../types';
+import { startAttackMove } from '../input/attackMove';
+import { renderGroupButtons } from '../input/controlGroups';
 import { toast } from './toast';
 
 // A button in the command panel (also triggered by its hotkey).
@@ -27,6 +29,7 @@ function buildCmds(): Cmd[] {
       key, icon: bIcon(t), name: 'Build ' + BD[t].name, cost: BD[t].cost, desc: BD[t].desc,
       run: () => { if (!afford(0, BD[t].cost)) { toast('Not enough wood', 1); return; } G.place = t; if (inp.mouse.type !== 'mouse') toast('Tap the map to place it'); },
     }));
+    if (us.some(u => u.kind !== 'villager')) cm.push({ key: 'A', icon: null, label: 'Attack move', name: 'Attack move', desc: 'Then click or tap the map: march there and fight every enemy met on the way.', run: startAttackMove });
     cm.push({ key: 'S', icon: null, label: 'Stop', name: 'Stop', desc: 'Cancel current orders.', run: () => us.forEach(u => order(u, null)) });
   }
   else if (mine.length === 1 && mine[0].k === 'b' && mine[0].done && BD[mine[0].type].train) {
@@ -48,7 +51,7 @@ export function refreshUI(): void {
     $('info').innerHTML = curCmds.length ? 'Hover a button for details.' : 'Select a villager to build, or your town center to train more villagers.';
   }
   [...$('cmds').children].forEach((el, i) => { const c = curCmds[i]; el.classList.toggle('no', !!(c && c.cost && !afford(0, c.cost))); });
-  G.selDirty = 0; renderSel();
+  G.selDirty = 0; renderSel(); renderGroupButtons();
 }
 
 function status(u: Unit): string {
@@ -59,6 +62,7 @@ function status(u: Unit): string {
     case 'build': return 'Building';
     case 'attack': return 'Attacking';
     case 'move': return 'Moving';
+    case 'amove': return 'Attack-moving';
   }
 }
 

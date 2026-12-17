@@ -12,6 +12,8 @@ export function hit(tg: Entity, dmg: number, src: Entity | null): void {
   if (tg.hp <= 0) return; const arm = tg.k === 'u' ? UD[tg.kind].arm : 0; tg.hp -= Math.max(1, dmg - arm);
   if (tg.team === 0 && src && src.team === 1 && G.time - G.lastAlert > 12) { G.lastAlert = G.time; toast('You are under attack!', 1); G.pings.push({ x: cx(tg), y: cy(tg), t: 4 }); }
   if (tg.k === 'u' && src && src.k === 'u' && tg.kind !== 'villager' && (!tg.ord || tg.ord.t === 'gather')) order(tg, { t: 'attack', target: src, auto: 1 });
+  // attack-moving soldiers hit from out of sight (e.g. by archers) turn and fight
+  else if (tg.k === 'u' && src && src.k === 'u' && tg.ord && tg.ord.t === 'amove') order(tg, { t: 'attack', target: src, auto: 1, then: tg.ord });
   if (tg.hp <= 0) kill(tg);
 }
 

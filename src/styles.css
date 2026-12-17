@@ -8,7 +8,10 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #app{display:grid;grid-template-rows:46px minmax(0,1fr) auto;height:100vh;height:100dvh}
 #top{display:flex;align-items:center;gap:16px;padding:0 12px;background:var(--wood);border-bottom:3px solid var(--edge);white-space:nowrap;overflow-x:auto}
 #top h1{font-size:19px;font-weight:600;margin:0 6px 0 0;color:var(--gold)}
-.r{display:flex;align-items:center;gap:6px;font-size:17px}
+.r{display:flex;align-items:center;gap:6px;font-size:17px;flex:none}
+#top .tb{flex:none}
+.tb .sm{display:none}
+@media (max-width:700px){#top{gap:4px;padding:0 5px}.r{font-size:14px;gap:3px}.ic{width:10px;height:10px}.tb{padding:3px 5px;font-size:14px}.tb .lg{display:none}.tb .sm{display:inline}}
 .ic{width:14px;height:14px;display:inline-block;border:2px solid #120d09;flex:none}
 .ic.f{background:#d8433a}.ic.w{background:#9a6430}.ic.g{background:#f0c040}.ic.p{background:#3a7bd5}
 .sp{flex:1}
@@ -49,6 +52,12 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #cmds button.no{opacity:.45}
 #cmds img{image-rendering:pixelated;max-width:44px;max-height:44px}
 #cmds kbd{position:absolute;right:2px;top:0;font:600 12px 'Pixelify Sans',sans-serif;color:var(--gold)}
+#grps{display:flex;flex-wrap:wrap;gap:4px}
+#grps:empty{display:none}
+#grps button{min-width:34px;height:30px;padding:0 6px;background:#2c2016;border:2px solid var(--edge);border-radius:3px;cursor:pointer;font-weight:600}
+#grps button:hover,#grps button:focus-visible{border-color:var(--gold)}
+#grps small{font-size:11px;color:var(--dim);margin-left:3px}
+#cmds button span{line-height:1.05;padding:0 2px}
 #info{font-size:14px;color:var(--dim);min-height:40px}
 #info b{color:var(--ink);font-weight:600}
 #mm{width:200px;height:108px;align-self:center;border:2px solid var(--edge);background:#000;image-rendering:pixelated;cursor:pointer;touch-action:none}

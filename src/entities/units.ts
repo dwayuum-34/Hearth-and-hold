@@ -13,20 +13,26 @@ export function upU(u: Unit, dt: number): void {
   const d = UD[u.kind]; u.cool -= dt; u.rp -= dt; u.work = 0; u.mv = false;
   const tx = tl(u.x), ty = tl(u.y); let o = u.ord;
   // target died: go back to what we were attacking before, or stop
-  if (o && o.t === 'attack' && o.target.hp <= 0) { if (o.resume && o.resume.hp > 0) { o.target = o.resume; o.resume = null; u.path = []; u.rp = 0; } else { u.ord = o = null; } }
+  if (o && o.t === 'attack' && o.target.hp <= 0) { if (o.resume && o.resume.hp > 0) { o.target = o.resume; o.resume = null; u.path = []; u.rp = 0; } else if (o.then) { order(u, o.then); o = u.ord; } else { u.ord = o = null; } }
   // idle soldiers attack anything they see
   if (!o && u.kind !== 'villager') { const e = nearestEnemy(u.team, u.x, u.y, d.sight * T); if (e) { order(u, { t: 'attack', target: e, auto: 1 }); o = u.ord; } }
   // soldiers attacking a building switch to enemy units that come close
   if (o && o.t === 'attack' && o.target.k === 'b' && u.kind !== 'villager') { const e = nearestEnemy(u.team, u.x, u.y, 4 * T, true); if (e) { o.resume = o.target; o.target = e; u.path = []; u.rp = 0; } }
   if (!o) return;
   if (o.t === 'move') { if (!u.path.length) { u.ord = null; return; } step(u, dt); return; }
+  if (o.t === 'amove') {
+    // fight the first enemy we see, then carry on marching (see `then`)
+    const e = nearestEnemy(u.team, u.x, u.y, d.sight * T);
+    if (e) { order(u, { t: 'attack', target: e, auto: 1, then: o }); return; }
+    if (!u.path.length) { u.ord = null; return; } step(u, dt); return;
+  }
   if (o.t === 'attack') {
     const tg = o.target, dist = distTo(u, tg), reach = d.rng > 1 ? d.rng * T : (tg.k === 'u' ? 26 : .75 * T);
     if (dist <= reach) {
       u.path = []; faceTo(u, cx(tg), cy(tg)); u.work = 1;
       if (u.cool <= 0) { u.cool = d.rate; if (d.rng > 1) shoot(u, tg, d.atk); else hit(tg, d.atk, u); } return;
     }
-    if (o.auto && dist > (d.sight + 3) * T) { u.ord = null; return; }
+    if (o.auto && dist > (d.sight + 3) * T) { if (o.then) order(u, o.then); else u.ord = null; return; }
     if (dist < 1.8 * T && d.rng <= 1 && tg.k === 'u') {
       const a = Math.atan2(tg.y - u.y, tg.x - u.x), s = d.spd * dt, nx = u.x + Math.cos(a) * s, ny = u.y + Math.sin(a) * s;
       if (free(tl(nx), tl(ny))) { u.x = nx; u.y = ny; u.mv = true; faceTo(u, tg.x, tg.y); } return;
